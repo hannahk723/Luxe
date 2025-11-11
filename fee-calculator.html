@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delivery & Pickup Fee Calculator</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 40px;
+    background-color: #f7f7f7;
+  }
+  h2 {
+    text-align: center;
+  }
+  .calculator {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    max-width: 500px;
+    margin: 0 auto;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  label {
+    display: block;
+    margin-top: 10px;
+  }
+  input, select {
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+  }
+  button {
+    margin-top: 20px;
+    padding: 10px;
+    width: 100%;
+    background-color: #0078d7;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  button:hover {
+    background-color: #005ea3;
+  }
+  .result {
+    margin-top: 20px;
+    background-color: #e9f5ff;
+    padding: 15px;
+    border-radius: 5px;
+  }
+</style>
+</head>
+<body>
+
+<h2>Delivery & Pickup Fee Calculator</h2>
+<div class="calculator">
+  <label>Rental Total ($)</label>
+  <input type="number" id="rentalTotal" min="0" step="100">
+
+  <label>Delivery Time Option</label>
+  <select id="deliveryOption">
+    <option value="standard">Standard (4 hr window)</option>
+    <option value="sharp">Sharp Time</option>
+    <option value="1hr">1 Hour Window</option>
+    <option value="2hr">2 Hour Window</option>
+    <option value="3hr">3 Hour Window</option>
+  </select>
+
+  <label>Pickup Time Option</label>
+  <select id="pickupOption">
+    <option value="standard">Standard (4 hr window)</option>
+    <option value="sharp">Sharp Time</option>
+    <option value="1hr">1 Hour Window</option>
+    <option value="2hr">2 Hour Window</option>
+    <option value="3hr">3 Hour Window</option>
+  </select>
+
+  <button onclick="calculateFees()">Calculate Fees</button>
+
+  <div id="result" class="result" style="display:none;"></div>
+</div>
+
+<script>
+function calculateSharpFee(rentalTotal) {
+  if (rentalTotal > 20000) return null; // handled separately
+  if (rentalTotal < 1000) return 300; // minimum threshold logic
+  let step = Math.ceil((rentalTotal - 1000) / 1000);
+  let fee = 300 + Math.max(0, step - 2) * 100;
+  if (rentalTotal <= 3000) fee = 300;
+  if (rentalTotal > 19000) fee = 1000; // cap at 19k
+  return fee;
+}
+
+function adjustedFee(sharpFee, type) {
+  if (type === "2hr") return sharpFee * 0.5;
+  if (type === "1hr") return sharpFee * 0.75;
+  if (type === "3hr") return sharpFee * 0.25;
+  if (type === "sharp") return sharpFee;
+  return 0;
+}
+
+function calculateFees() {
+  const rentalTotal = parseFloat(document.getElementById("rentalTotal").value);
+  const deliveryOption = document.getElementById("deliveryOption").value;
+  const pickupOption = document.getElementById("pickupOption").value;
+  const resultDiv = document.getElementById("result");
+
+  if (isNaN(rentalTotal) || rentalTotal <= 0) {
+    alert("Please enter a valid rental total.");
+    return;
+  }
+
+  // Base 20% fee split
+  const baseDelivery = rentalTotal * 0.10;
+  const basePickup = rentalTotal * 0.10;
+
+  // Over 20K note
+  if (rentalTotal > 20000) {
+    resultDiv.style.display = "block";
+    resultDiv.innerHTML = `
+      <strong>Rental Total:</strong> $${rentalTotal.toLocaleString()}<br><br>
+      <strong>Base Fees:</strong><br>
+      Delivery: $${baseDelivery.toFixed(2)}<br>
+      Pickup: $${basePickup.toFixed(2)}<br><br>
+      <strong>Note:</strong> For orders over $20,000, sharp or adjusted time fees must be quoted by the warehouse.
+    `;
+    return;
+  }
+
+  // Calculate sharp fee for this total
+  const sharpFee = calculateSharpFee(rentalTotal);
+
+  // Adjusted fees
+  const deliveryAdjTotal = adjustedFee(sharpFee, deliveryOption);
+  const pickupAdjTotal = adjustedFee(sharpFee, pickupOption);
+
+  // Split logic: if both have time windows, split both; if only one side, they get half the total fee
+  let deliveryExtra = 0, pickupExtra = 0;
+  if (deliveryAdjTotal > 0 && pickupAdjTotal > 0) {
+    deliveryExtra = deliveryAdjTotal / 2;
+    pickupExtra = pickupAdjTotal / 2;
+  } else if (deliveryAdjTotal > 0) {
+    deliveryExtra = deliveryAdjTotal / 2;
+  } else if (pickupAdjTotal > 0) {
+    pickupExtra = pickupAdjTotal / 2;
+  }
+
+  const deliveryFee = baseDelivery + deliveryExtra;
+  const pickupFee = basePickup + pickupExtra;
+
+  resultDiv.style.display = "block";
+  resultDiv.innerHTML = `
+    <strong>Rental Total:</strong> $${rentalTotal.toLocaleString()}<br><br>
+    <strong>Delivery:</strong> $${deliveryFee.toFixed(2)}<br>
+    <strong>Pickup:</strong> $${pickupFee.toFixed(2)}<br><br>
+    <strong>Total Fees:</strong> $${(deliveryFee + pickupFee).toFixed(2)}
+  `;
+}
+</script>
+
+</body>
+</html>
